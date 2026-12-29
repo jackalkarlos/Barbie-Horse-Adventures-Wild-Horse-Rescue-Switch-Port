@@ -51,7 +51,7 @@ for i in off on; do
     grep -E '\[audit\]|dispatches:|stopped' "$i.log"|tail -3
     if grep -E 'Validation Error|\[gpu\] error' "$i.log"; then exit 1; fi
 done
-grep -qF "[whr-115] direct RGBA textures enabled" on.log
+grep -qF "[whr-116] direct RGBA textures enabled" on.log
 grep -qF "native surface renderer enabled, no GS RAM buffer" on.log
 grep -Eq 'native targets, GS bytes 0, .*unsupported 0$' on.log
 grep -qF 'fallback 0, materialized 0 blocks in 0 reads' on.log

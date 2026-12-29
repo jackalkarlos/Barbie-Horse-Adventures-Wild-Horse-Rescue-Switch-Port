@@ -845,7 +845,7 @@ __attribute__((constructor(101))) void switch_early_environment() {
         {"PS2_DEKO3D_TRACE", "0"}, {"WHR_ADAPTIVE", "0"},
         {"PS2_GS_HW_SLOTS", "16"}, {"PS2_HW_DECODE_KEEP", "16"},
         {"PS2_GS_HW_KEEP16", "1"}, {"PS2_SPU_CORE", "2"},
-        {"WHR_OUTPUT_HEIGHT", "540"}, {"WHR_60FPS", "0"}, {"WHR_GAME_RATE", "1"}, {"WHR_FORMAT_NEW_CARD", "1"},
+        {"WHR_OUTPUT_HEIGHT", "540"}, {"WHR_60FPS", "0"}, {"WHR_GAME_RATE", "1"}, {"WHR_IDLE_WAIT", "1"}, {"WHR_FORMAT_NEW_CARD", "1"},
         {"PS2_SUBMIT_ONCE", "1"}, {"PS2_CLOCK_FORCE", "1"}
     };
     for (const auto &d : whDefaults) setenv(d[0],d[1],0);

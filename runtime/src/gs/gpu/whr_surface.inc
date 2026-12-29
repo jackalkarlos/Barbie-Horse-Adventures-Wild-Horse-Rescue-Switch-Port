@@ -25,13 +25,13 @@ bool want() {
 }
 void report() {
     if (!active) return;
-    std::fprintf(stderr,"[whr-115] native targets, GS bytes %u, movie strips %llu, small targets %llu, direct %llu, captures %llu, states %llu, unsupported %llu\n",
+    std::fprintf(stderr,"[whr-116] native targets, GS bytes %u, movie strips %llu, small targets %llu, direct %llu, captures %llu, states %llu, unsupported %llu\n",
         g_vram ? U(kMemorySize) : 0u,movies,shadows,frames,screen,saved,unsupported);
-    if (pss_batches) std::fprintf(stderr,"[whr-115] PSS %llu tiles in %llu batches, %llu full frames\n",pss_blocks,pss_batches,pss_full);
+    if (pss_batches) std::fprintf(stderr,"[whr-116] PSS %llu tiles in %llu batches, %llu full frames\n",pss_blocks,pss_batches,pss_full);
 }
 void missing(const char *kind, U bp, U psm, U size) {
     if (++unsupported < 12)
-        std::fprintf(stderr,"[whr-115] unsupported %s bp%u p%u extent%u\n",kind,bp,psm,size);
+        std::fprintf(stderr,"[whr-116] unsupported %s bp%u p%u extent%u\n",kind,bp,psm,size);
 }
 
 bool make_pass(bool upload,WGPUBindGroupLayout &bindings,WGPUPipelineLayout &pipe_layout,WGPUComputePipeline &pipeline) {
@@ -260,7 +260,7 @@ bool movie(const PreOp &op) {
         cmd.hw=kPss; cmd.slot=slot;
         g_commands.push_back(cmd);
         if (!pss_batches)
-            std::fprintf(stderr,"[whr-115] first PSS tiles f%llu count %u, 640x480 via whr_pss\n",
+            std::fprintf(stderr,"[whr-116] first PSS tiles f%llu count %u, 640x480 via whr_pss\n",
                 static_cast<unsigned long long>(frame_count()),op.pss_blocks);
         ++pss_batches;
         pss_blocks+=op.pss_blocks;
@@ -281,7 +281,7 @@ bool movie(const PreOp &op) {
     Command c{kRaster,w,height,push_params({w,height,op.x0,op.y0,off})};
     c.hw=kMovie; c.slot=slot;
     if (!movies) {
-        std::fprintf(stderr,"[whr-115] first logo strip f%llu %ux%u at %u,%u via whr_movie\n",
+        std::fprintf(stderr,"[whr-116] first logo strip f%llu %ux%u at %u,%u via whr_movie\n",
             static_cast<unsigned long long>(frame_count()),w,height,U(op.x0),U(op.y0));
         std::fflush(stderr);
     }

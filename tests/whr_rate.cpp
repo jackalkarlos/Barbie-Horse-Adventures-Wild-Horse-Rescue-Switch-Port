@@ -57,6 +57,43 @@ int main() {
     menu.run(300, 66667, 2400);
     fast.run(300, 30000, 24000);
     assert(!menu.skips && !fast.skips);
+    // A single mild overrun should not discard a second scene. A fixed
+    // 10% wait and full speed used to leave a 15 FPS target stuck forever.
+    Controller recovery;
+    recovery.drawn = 12;
+    recovery.adjust(0.91, 0, 120000);
+    recovery.adjust(1.11, 0.10, 120000);
+    assert(recovery.target == 30);
+    recovery.target = 15;
+    for (int i=0; i<40; ++i) recovery.adjust(1.0, 0.10, 120000);
+    assert(recovery.target == 30);
+    Controller stalled;
+    stalled.drawn = 4;
+    stalled.target = 10;
+    for (int i=0; i<100; ++i) stalled.adjust(0.88, 0, 55000);
+    assert(stalled.target == 30);  // extra draws had zero marginal cost
+    for (int i=0; i<4; ++i) stalled.adjust(0.80, 0, 55000);
+    assert(stalled.target == 10);
+    Controller costly;
+    costly.drawn = 4;
+    costly.target = 10;
+    int probes = 0;
+    for (int i=0; i<100; ++i) {
+        const bool trial = costly.target > 10;
+        probes += trial;
+        costly.adjust(trial ? 0.77 : 0.88, 0, 55000);
+    }
+    assert(costly.target == 10 && probes > 0 && probes <= 5);
+    Controller partial;
+    partial.drawn = 4;
+    partial.target = 10;
+    for (int i=0; i<100; ++i) partial.adjust(partial.target > 16 ? 0.86 : 0.88, 0, 55000);
+    assert(partial.target == 16);
+    partial.adjust(0.90, 0, 1000);
+    assert(partial.target == 30 && !partial.probe.baseline);
+    Controller stats;
+    for (unsigned i=0; i<=12; ++i) stats.decide(20, i, i*2, i*33367, i*10000, 0, i*5000, i*250);
+    assert(stats.sample.avoided == 60000 && stats.sample.queue == 3000);
     Replay heavy;
     heavy.run(240, 390000, 24000);
     assert(heavy.c.target == 10 && heavy.skips > 120);

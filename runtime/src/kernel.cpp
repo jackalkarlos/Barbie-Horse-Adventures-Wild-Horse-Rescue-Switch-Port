@@ -709,6 +709,62 @@ bool must_unwind() {
     return interrupts_enabled() && (hw::intc_pending() || hw::dmac_pending());
 }
 
+std::uint64_t whr_skipped_polls = 0;
+// The WHR frame limiter samples Count and calls RotateThreadReadyQueue(0)
+// even when no other thread can run. The guard in whr_timing.py verifies
+// the generated timer, yield stub and caller. Advance only complete polls
+// inside one EE slice. The next real pass rewrites the timer scratch words,
+// call stack and registers before any event can observe them.
+void whr_clock_wait(Cpu &c) {
+    constexpr std::int32_t turn = 123;
+    static const bool enabled = [] {
+        const char *v = std::getenv("WHR_IDLE_WAIT");
+        return v && std::strcmp(v, "1") == 0 && !std::getenv("PS2_NO_SPIN_SKIP");
+    }();
+    if (!enabled || c.budget < 2 * turn || g_in_handler || g_options.trace_syscalls ||
+        g_options.trace_threads || c.f[1] != 0x41f00000u) return;
+
+    struct Probe {
+        std::uint64_t slice, clock, slow;
+        std::int32_t budget;
+        std::uint32_t object, sp, start;
+        int thread;
+    };
+    static Probe last{};
+    const auto object = c.r[16].w[0];
+    const auto sp = c.r[29].w[0];
+    if (object < kUserMemory || object > 0x01ffff00u || sp < kUserMemory + 256u || sp > 0x02000000u) return;
+    const Probe next{slice_number(), now(), hw::g_slow_seq, c.budget, object, sp, ld32(object+84u), g_current};
+    const Probe prior = last;
+    last = next;
+    if (prior.slice != next.slice || prior.thread != next.thread || prior.object != object ||
+        prior.sp != sp || prior.start != next.start || prior.budget - c.budget != turn ||
+        next.clock - prior.clock != turn || next.slow - prior.slow != 1) return;
+    // This path applies only to the original 30 Hz limiter at 100% EE speed.
+    // At Count bit 31 or 32 crossings the timer's high word may change.
+    const auto elapsed = c.r[17].w[0] - next.start;
+    const auto count = static_cast<std::uint32_t>(next.clock) + c.cop0[9];
+    if (elapsed >= 38300u || ld32(0x0033ebe0u) != 1152000u ||
+        (count & 0x7fffffffu) >= 0x7fff9000u || c.budget > 20000 ||
+        now_at(slice_used()+10000) - next.clock != 10000 ||
+        ld32(kSyscallTable+0x2bu*4) || must_unwind()) return;
+    Thread *self = current();
+    if (!self || self->status != kRun) return;
+    for (const auto &[id, t] : g_threads) {
+        if (id != g_current && (t.status == kReady || t.status == kRun) &&
+            (t.priority == 0 || t.priority <= self->priority)) return;
+    }
+    // Even the largest slice is < 79 ticks. Keep a full turn in reserve.
+    const auto turns = (c.budget - turn) / turn;
+    c.budget -= turns * turn;
+    hw::g_slow_seq += static_cast<std::uint64_t>(turns);
+    if (!self->priority) {
+        g_order += static_cast<std::uint64_t>(turns);
+        self->order = g_order;
+    }
+    whr_skipped_polls += static_cast<std::uint64_t>(turns);
+}
+
 bool in_handler() { return g_in_handler; }
 bool interruptible() { return interrupts_enabled() && !g_in_handler; }
 int current_thread() { return g_current; }

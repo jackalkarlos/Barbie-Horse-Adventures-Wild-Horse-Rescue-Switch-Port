@@ -87,15 +87,15 @@ void init() {
         !g_tex_overrides_enabled && !g_tex_dump_enabled && g_tex_pack.empty() && !hwcache::g_on;
     count = {};
     reset();
-    if (enabled) std::fprintf(stderr, "[whr-115] direct RGBA textures enabled\n");
+    if (enabled) std::fprintf(stderr, "[whr-116] direct RGBA textures enabled\n");
 }
 void report() {
     if (!enabled) return;
-    std::fprintf(stderr, "[whr-115] sources %llu reused %llu, transfers %llu legacy %llu, palettes %llu legacy %llu, RGBA hits %llu new %llu bytes %llu fallback %llu, materialized %llu blocks in %llu reads\n",
+    std::fprintf(stderr, "[whr-116] sources %llu reused %llu, transfers %llu legacy %llu, palettes %llu legacy %llu, RGBA hits %llu new %llu bytes %llu fallback %llu, materialized %llu blocks in %llu reads\n",
         count.assets, count.reused, count.transfer, count.other, count.loads, count.clut_gpu,
         count.hit, count.made, count.bytes, count.fallback, count.restored, count.reads);
     if (whrsurf::active)
-        std::fprintf(stderr,"[whr-115] incomplete palette loads %llu, draws requiring unavailable bands %llu\n",
+        std::fprintf(stderr,"[whr-116] incomplete palette loads %llu, draws requiring unavailable bands %llu\n",
                      count.incomplete,count.missing);
 }
 

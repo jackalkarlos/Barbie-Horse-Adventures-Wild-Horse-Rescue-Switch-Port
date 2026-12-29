@@ -10,14 +10,15 @@ FIELDS = "frame fields wall_ms wait_ms shapes updates draws next_target speed".s
 def read(path):
     rows = []
     with path.open(encoding="utf-8-sig") as f:
-        if next(f, "").split() != FIELDS:
-            raise ValueError("Beklenen dosya hiz-115.txt")
+        header = next(f, "").split()
+        if header not in (FIELDS, FIELDS + ["idle_polls", "queue_ms"]):
+            raise ValueError("hiz-115.txt veya hiz-116.txt dosyası bekleniyor.")
         for line in f:
             try:
                 row = [float(x) for x in line.split()]
             except ValueError:
                 continue
-            if len(row) != 9 or not all(math.isfinite(x) and x >= 0 for x in row):
+            if len(row) != len(header) or not all(math.isfinite(x) and x >= 0 for x in row):
                 continue
             if row[1] > 0 and row[2] > 0 and row[5] >= row[6]:
                 rows.append(row)
@@ -50,6 +51,14 @@ def main():
     heavy = [r for r in rows if r[6] and r[4] >= 4800*r[6]]
     if heavy:
         print("Yoğun sahneler ", summary(heavy))
+    if len(rows[0]) == 11:
+        for label, group in [("Genel", rows), ("Yoğun", heavy)]:
+            if group:
+                polls = sum(r[9] for r in group)
+                queue = sum(r[10] for r in group)
+                elapsed = sum(r[2] for r in group)
+                print(f"{label}  •  {int(polls):,} atlanan saat sorgusu  •  "
+                      f"kare gönderiminde geçen süre {queue/1000:.2f} sn (%{100*queue/elapsed:.1f})")
     print("En yavaş aralıklar")
     for r in sorted(heavy or rows, key=speed)[:5]:
         print(f"{int(r[0]-r[1])}–{int(r[0])}   {summary([r])}")

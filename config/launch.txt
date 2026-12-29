@@ -6,7 +6,8 @@ WHR.ps2
 WHR_FILL=1
 WHR_60FPS=0
 WHR_GAME_RATE=1
-WHR_SPEED_LOG=sdmc:/switch/whr-native/hiz-115.txt
+WHR_IDLE_WAIT=1
+WHR_SPEED_LOG=sdmc:/switch/whr-native/hiz-116.txt
 WHR_FORMAT_NEW_CARD=1
 PS2_CPU_MHZ=1785
 PS2_GPU_MHZ=921.6

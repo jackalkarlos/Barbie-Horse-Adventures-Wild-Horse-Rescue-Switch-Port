@@ -267,7 +267,7 @@ bool attach_gpu() {
     const auto pref = ps2::os::env("WHR_OUTPUT_HEIGHT");
     target.height = pref == "540" ? 540u : pref == "468" ? 468u : pref == "360" ? 360u : 720u;
     target.width = (target.height / 9u) * 16u;
-    std::fprintf(stderr, "[whr-115] direct %ux%u, fps60=%s, keep=%s, keep16=%s, spu_core=%s, submit_once=%s, look=%s, slots=%s, upload_sq=%s, partial=%s, clocks=%s/%s/%s\n",
+    std::fprintf(stderr, "[whr-116] direct %ux%u, fps60=%s, keep=%s, keep16=%s, spu_core=%s, submit_once=%s, look=%s, slots=%s, upload_sq=%s, partial=%s, clocks=%s/%s/%s\n",
         target.width, target.height,
         ps2::os::env("WHR_60FPS") == "1" ? "on" : "off",
         ps2::os::env("PS2_HW_DECODE_KEEP").c_str(),
@@ -2986,6 +2986,8 @@ int run_window(const std::function<int()> &emulate) {
         const auto t0 = WaitLog::Clock::now();
         ps2::post_present();
         const auto t1 = WaitLog::Clock::now();
+        if (whr_rate::enabled())
+            whr_rate::queue_us += static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count());
         pace();
         hold_for_menu();
         if (ps2::hitch::on()) {  // PS2_HITCH_LOG=<ms>: a frame of the emulation thread that took long, and what it waited for (docs/hitches.md)
