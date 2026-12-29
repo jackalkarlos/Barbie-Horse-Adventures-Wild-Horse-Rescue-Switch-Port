@@ -1,0 +1,19 @@
+#version 450
+// Small offscreen targets (horse/actor shadows) are native render images.
+// Quantize once into the linear texture cache, without addressing GS memory.
+layout(local_size_x=8,local_size_y=8) in;
+layout(binding=0) uniform sampler2D src;
+layout(std430,binding=1) writeonly buffer Pixels { uint rgba[]; };
+layout(std140,binding=2) uniform Options { uvec4 rect; uvec4 options; };
+void main() {
+    uvec2 p = gl_GlobalInvocationID.xy;
+    if (any(greaterThanEqual(p,rect.xy))) return;
+    uvec4 b = uvec4(round(clamp(texelFetch(src,ivec2(p),0),0.,1.)*255.));
+    uint c = b.x | b.y<<8 | b.z<<16;
+    if (rect.w == 2u || rect.w == 10u) {
+        c &= 0xf8f8f8u;
+        b.w = b.w >= 128u ? (options.x>>8)&255u :
+              (options.y!=0u && c==0u ? 0u : options.x&255u);
+    }
+    rgba[rect.z+p.y*rect.x+p.x] = c | b.w<<24;
+}

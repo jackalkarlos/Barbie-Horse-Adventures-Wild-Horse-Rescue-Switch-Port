@@ -1,0 +1,12 @@
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.awk text eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.cpp text eol=lf
+*.hpp text eol=lf
+*.inc text eol=lf
+*.wgsl text eol=lf
+*.frag text eol=lf
+*.comp text eol=lf
