@@ -15,7 +15,9 @@ def add(record, dest, compiler, roots_only=False):
     index = dest/'vu1_table.cpp'
     original = index.read_text()
     known = keys(original)
-    if len(known) < 457 or 'E117E9CBE48BE337' not in known:
+    # The static scanner validates the generic ELF set before calling add().
+    # On a fresh build the E117 program is part of the incoming set.
+    if not roots_only and (len(known) < 457 or 'E117E9CBE48BE337' not in known):
         raise ValueError('expected WHR-ARM table')
     with tempfile.TemporaryDirectory() as tmp:
         incoming, emitted = Path(tmp)/'incoming', Path(tmp)/'emitted'

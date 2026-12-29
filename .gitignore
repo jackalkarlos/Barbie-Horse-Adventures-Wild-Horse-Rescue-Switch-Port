@@ -6,6 +6,7 @@
 /out/
 /assets/
 /captures/
+**/captured_modules/
 /profiles/
 /romfs/
 /tools/nvk-sdk/
@@ -27,10 +28,10 @@ SCUS_*
 SLES_*
 SCES_*
 SYSTEM.CNF
-*.bin
-*.iso
-*.cue
-*.chd
+*.[bB][iI][nN]
+*.[iI][sS][oO]
+*.[cC][uU][eE]
+*.[cC][hH][dD]
 *.cso
 *.img
 *.irx
@@ -43,7 +44,7 @@ SYSTEM.CNF
 *.m2v
 *.bik
 *.pak
-*.ps2
+*.[pP][sS]2
 *.state*
 *.sav
 *.bak
@@ -65,11 +66,11 @@ SYSTEM.CNF
 *.rar
 *.gz
 *.tar
-*.nro
+*.[nN][rR][oO]
 *.nso
 *.nacp
 *.nsp
-*.elf
+*.[eE][lL][fF]
 *.exe
 *.dll
 *.so

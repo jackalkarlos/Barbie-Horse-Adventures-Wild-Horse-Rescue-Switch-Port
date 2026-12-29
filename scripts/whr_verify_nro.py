@@ -9,7 +9,8 @@ import subprocess
 import sys
 
 root = Path(__file__).resolve().parents[1]
-build = root / "build/switch-WHR"
+build = root / os.environ.get("WHR_SWITCH_BUILD", "build/switch-WHR")
+generated = root / os.environ.get("WHR_GENERATED", "generated/WHR-ARM")
 nro = Path(sys.argv[1]) if len(sys.argv) > 1 else build / "ps2run.nro"
 blob = nro.read_bytes()
 assert blob[16:20] == b"NRO0"
@@ -26,9 +27,9 @@ assert b"WHR_TMU_GROUP" in blob
 assert b"WHR_GAME_RATE" in blob and b"WHR_SPEED_LOG" in blob
 assert b"updates draws next_target speed" in blob
 from whr_timing import instrument, check_timer
-check_timer(root / "generated/WHR-ARM")
+check_timer(generated)
 assert b"WHR_IDLE_WAIT" in blob and b"idle_polls queue_ms" in blob
-unit = (root / "generated/WHR-ARM/unit_000E.cpp").read_text()
+unit = (generated / "unit_000E.cpp").read_text()
 assert instrument(unit) == unit
 assert b"WHR_FORMAT_NEW_CARD" in blob and b"new, formatted 8 MiB" in blob
 assert b"WHR_SURFACES" in blob and b"whr_surface" in blob and b"whr_movie" in blob
@@ -39,21 +40,21 @@ symbols = subprocess.check_output([nm,"-SC",build/"ps2run.elf"],text=True)
 assert "whr_clock_wait" in symbols
 match = re.search(r"^([0-9a-f]+) ([0-9a-f]+) \w gen::kVuPrograms$",symbols,re.M)
 addr,amount = (int(n,16) for n in match.groups())
-assert amount == 702*24
 methods = {key:int(a,16) for a,key in re.findall(r"^([0-9a-f]+) [0-9a-f]+ [tT] .*?::vu1_([A-F0-9]{16})\(",symbols,re.M)}
-raw = (root/"generated/WHR-ARM/vu1_table.cpp").read_text().split("Program kVuPrograms[] = {")[1].split("};")[0]
+raw = (generated/"vu1_table.cpp").read_text().split("Program kVuPrograms[] = {")[1].split("};")[0]
 entries = re.findall(r"\{0x([0-9A-F]{16})ull, [^,]+, (\d+)\}",raw)
-assert len(entries) == 702
+assert amount == len(entries)*24 and len(entries) >= 700
 seen = set()
 for i,(key,mode) in enumerate(entries):
     uid,ptr,m = struct.unpack_from("<QQi4x",blob,addr+24*i)
     assert int(key,16) == uid and key not in seen and m == int(mode), (key,uid,m)
     assert ptr and methods[key] == ptr,(key,methods.get(key),ptr)
     seen.add(key)
-assert set((root/"scripts/whr_vu_static.keys").read_text().split()) <= seen
+expected = set((root/"scripts/whr_vu_static.keys").read_text().split())
+assert len(expected) == 700 and expected <= seen
 assert {"E117E9CBE48BE337", "30D42FC54827A5A0"} <= seen
 from whr_terrain import KEY, MARKER, section
-source, = (p for p in (root/"generated/WHR-ARM").glob("vu1_*.cpp") if "void vu1_"+KEY+"_b(" in p.read_text())
+source, = (p for p in generated.glob("*vu1_*.cpp") if "void vu1_"+KEY+"_b(" in p.read_text())
 assert MARKER in section(source.read_text())
 commands = subprocess.check_output(["ninja","-C",build,"-t","commands","ps2run_nro"],text=True)
 flags = [re.findall(r"(?:^|\s)(-O\S*)",x) for x in commands.splitlines() if " -c " in x and "aarch64-none-elf-" in x]

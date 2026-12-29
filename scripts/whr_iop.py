@@ -13,25 +13,26 @@ NAMES = 'CDVDSTM SIO2MAN MTAPMAN PADMAN LIBSD SDRDRV MCMAN MCSERV BSTREAM MSTREA
 def u32(buf, pos):
     return struct.unpack_from('<I', buf, pos)[0]
 
+def directory(sector, record):
+    start = u32(record, 2)
+    result = {}
+    for i in range((u32(record, 10)+2047)//2048):
+        data = sector(start+i)
+        pos = 0
+        while pos < len(data) and data[pos]:
+            r = data[pos:pos+data[pos]]
+            result[r[33:33+r[32]].decode('ascii').split(';')[0]] = r
+            pos += len(r)
+    return result
+
 def metadata(disc):
     def sector(lba):
         disc.seek(2352*lba + 24)
         return disc.read(2048)
-    def files(record):
-        start = u32(record, 2)
-        result = {}
-        for i in range((u32(record, 10)+2047)//2048):
-            data = sector(start+i)
-            pos = 0
-            while pos < len(data) and data[pos]:
-                r = data[pos:pos+data[pos]]
-                result[r[33:33+r[32]].decode('ascii').split(';')[0]] = r
-                pos += len(r)
-        return result
     root = sector(16)
     if root[1:6] != b'CD001':
         raise ValueError('expected a Mode 2 WHR disc.bin')
-    modules = files(files(root[156:])['MODULES'])
+    modules = directory(sector, directory(sector, root[156:])['MODULES'])
     for name in NAMES:
         elf = sector(u32(modules[name+'.IRX'], 2))
         off = u32(elf, 28)
@@ -51,6 +52,9 @@ def build(args):
         if hashlib.sha256(data).hexdigest() != digest or len(data) != int(size,16):
             raise ValueError(f'bad snapshot {snap}')
         captures[m[1]] = (snap, base)
+    missing = set(NAMES) - captures.keys()
+    if missing:
+        raise ValueError('Missing IOP captures: ' + ', '.join(sorted(missing)))
     with args.disc.open('rb') as disc, tempfile.TemporaryDirectory(dir=args.dest) as tmp:
         entries = []
         for name, entry, size in metadata(disc):

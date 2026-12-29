@@ -578,7 +578,12 @@ if(Python3_Interpreter_FOUND)
         COMMENT "Offline naga -> GLSL -> uam Maxwell .dksh compilation")
 endif()
 if(PS2_VULKAN AND NOT EMSCRIPTEN)
-    if(NINTENDO_SWITCH AND NOT EXISTS "${NVK_SDK}/lib/libvulkan.a")
+    # With stock devkitPro SDL, deko3d can link directly against portlibs.
+    # Keep the existing Mesa SDK link path for installs that already use it.
+    set(_stock_deko OFF)
+    if(NINTENDO_SWITCH AND PS2_DEKO3D_RENDER AND NOT EXISTS "${NVK_SDK}/lib/libvulkan.a")
+        set(_stock_deko ON)
+    elseif(NINTENDO_SWITCH AND NOT EXISTS "${NVK_SDK}/lib/libvulkan.a")
         message(FATAL_ERROR "PS2_VULKAN on the Switch needs NVK_SDK (the mesa-switch-nvk-sdk download's portlibs/switch folder): "
                             "-DNVK_SDK=<folder>, or -DPS2_VULKAN=OFF for the software renderer")
     endif()
@@ -633,7 +638,9 @@ if(PS2_VULKAN AND NOT EMSCRIPTEN)
     target_include_directories(ps2runtime PRIVATE runtime/src/gs/gpu/vk/include runtime/src/gs/gpu/vk)
     set_source_files_properties(runtime/src/gs/gpu/vk/wgpu_vk.cpp PROPERTIES COMPILE_OPTIONS -Wno-missing-field-initializers)  # { VK_STRUCTURE_TYPE_... } leaves the rest zero
     target_compile_definitions(ps2runtime PUBLIC PS2_GPU PS2_VULKAN)
-    if(NINTENDO_SWITCH)
+    if(_stock_deko)
+        target_link_libraries(ps2runtime PUBLIC nx stdc++ m -pthread)
+    elseif(NINTENDO_SWITCH)
         target_include_directories(ps2runtime PRIVATE "${NVK_SDK}/include")
         # NVK and what it needs, from the SDK first (its own libelf, expat, zstd and zlib when it has them), else from portlibs
         set(_nvk_libs "${NVK_SDK}/lib/libvulkan.a")
@@ -1523,7 +1530,7 @@ endif()
     if(NOT PS2_REQUIRE_SDL2)
         find_package(SDL2 QUIET)
     endif()
-    if(SDL2_FOUND AND NINTENDO_SWITCH AND PS2_VULKAN AND TARGET SDL2::SDL2-static)
+    if(SDL2_FOUND AND NINTENDO_SWITCH AND PS2_VULKAN AND NOT _stock_deko AND TARGET SDL2::SDL2-static)
         # devkitPro's SDL2 links the EGL and glapi of devkitPro's own Mesa, which clash with the Mesa NVK comes from: the SDK's instead,
         # and no libdrm_nouveau (as OpenTrickyNX does)
         get_target_property(_sdl_libs SDL2::SDL2-static INTERFACE_LINK_LIBRARIES)

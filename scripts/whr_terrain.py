@@ -84,7 +84,7 @@ def specialize(text):
 
 if __name__ == "__main__":
     for folder in sys.argv[1:]:
-        path, = (p for p in Path(folder).glob("vu1_*.cpp")
+        path, = (p for p in Path(folder).glob("*vu1_*.cpp")
                  if f"void vu1_{KEY}_b(" in p.read_text())
         old = path.read_text()
         new = specialize(old)

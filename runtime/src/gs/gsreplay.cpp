@@ -31,7 +31,12 @@ int gsreplay_run(const char *path, std::uint32_t frames, const char *csv_path) {
     }
     if (std::memcmp(magic, "GSR2", 4) == 0 || std::memcmp(magic, "GSR3", 4) == 0) {  // submit-level trace: the gpu replay (gpu.cpp)
         std::fclose(f);
+#ifdef PS2_GPU
         return gs::gpu::gsreplay2_run(path, frames, csv_path) ? 0 : 2;
+#else
+        std::fprintf(stderr, "[gsreplay] GSR2 and GSR3 require a GPU build\n");
+        return 2;
+#endif
     }
     if (std::memcmp(magic, "GSR1", 4) != 0) {
         std::fprintf(stderr, "[gsreplay] %s is not a GSR1 trace\n", path);
