@@ -20,13 +20,18 @@ assert at and size == 0x4000 and end+at+size <= len(blob)
 nacp = blob[end+at:end+at+size]
 assert nacp == (build / "ps2run.nacp").read_bytes()
 assert nacp.split(b"\0",1)[0] == b"Wild Horse Rescue - Native"
-assert nacp[0x3060:0x3070].split(b"\0",1)[0] == b"0.11.4"
-assert b"WHR_NATIVE_GS" in blob and b"[whr-114] direct RGBA textures enabled" in blob
+assert nacp[0x3060:0x3070].split(b"\0",1)[0] == b"0.11.5"
+assert b"WHR_NATIVE_GS" in blob and b"[whr-115] direct RGBA textures enabled" in blob
 assert b"WHR_TMU_GROUP" in blob
+assert b"WHR_GAME_RATE" in blob and b"WHR_SPEED_LOG" in blob
+assert b"updates draws next_target speed" in blob
+from whr_timing import instrument
+unit = (root / "generated/WHR-ARM/unit_000E.cpp").read_text()
+assert instrument(unit) == unit
 assert b"WHR_FORMAT_NEW_CARD" in blob and b"new, formatted 8 MiB" in blob
 assert b"WHR_SURFACES" in blob and b"whr_surface" in blob and b"whr_movie" in blob
 assert b"first logo strip" in blob and b"whr_pss" in blob and b"first PSS tiles" in blob
-assert b"[whr-114] native surface renderer enabled, no GS RAM buffer" in blob
+assert b"[whr-115] native surface renderer enabled, no GS RAM buffer" in blob
 nm = Path(os.environ["DEVKITPRO"]) / "devkitA64/bin/aarch64-none-elf-nm"
 symbols = subprocess.check_output([nm,"-SC",build/"ps2run.elf"],text=True)
 match = re.search(r"^([0-9a-f]+) ([0-9a-f]+) \w gen::kVuPrograms$",symbols,re.M)
@@ -50,6 +55,6 @@ assert MARKER in section(source.read_text())
 commands = subprocess.check_output(["ninja","-C",build,"-t","commands","ps2run_nro"],text=True)
 flags = [re.findall(r"(?:^|\s)(-O\S*)",x) for x in commands.splitlines() if " -c " in x and "aarch64-none-elf-" in x]
 assert flags and all(f and f[-1]=="-O3" for f in flags), [x for x in flags if not x or x[-1]!="-O3"][:10]
-print("NRO0 ASET NACP 0.11.4 OK",len(blob),"bytes")
+print("NRO0 ASET NACP 0.11.5 OK",len(blob),"bytes")
 print("Verified",len(seen),"VU keys, flags and function addresses,",len(flags),"compile commands -O3")
 print(hashlib.sha256(blob).hexdigest(),nro.name)

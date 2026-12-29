@@ -17,6 +17,7 @@ case "$mode" in
     OFF) ;;
     *) echo "usage: bash scripts/whr_switch.sh OFF|GENERATE|USE"; exit 2 ;;
 esac
+python3 scripts/whr_timing.py generated/WHR-ARM
 python3 scripts/whr_static.py --ensure
 python3 scripts/whr_terrain.py generated/WHR-ARM
 cmake -G Ninja -S . -B "$build" \
@@ -24,6 +25,6 @@ cmake -G Ninja -S . -B "$build" \
     -DPS2_SWITCH_PGO="$mode" -DPS2_SWITCH_LTO=OFF -DPS2_GAME_OPT=-O3 \
     -DPS2_VULKAN=ON -DNVK_SDK="$PWD/tools/nvk-sdk/portlibs/switch" \
     -DSWITCH_TITLE="Wild Horse Rescue - Native" -DSWITCH_AUTHOR="WHR / ps22switch" \
-    -DSWITCH_VERSION=0.11.4 -DPS2_SWITCH_GPU_BACKEND=dk3d \
+    -DSWITCH_VERSION=0.11.5 -DPS2_SWITCH_GPU_BACKEND=dk3d \
     -DPS2_GENERATED="$PWD/generated/WHR-ARM" "${extra[@]}"
 ninja -C "$build" -j"${JOBS:-4}" ps2run_nro

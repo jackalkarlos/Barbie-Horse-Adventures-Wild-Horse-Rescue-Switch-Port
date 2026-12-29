@@ -70,6 +70,9 @@ std::uint32_t g_finish_pending = 0;  // FINISH events that arrived while CSR.FIN
 bool g_path1_drawing = false;  // one thread: write() is drawing a PATH1 packet (path1_drawing)
 std::uint32_t g_finish_queued = 0;   // FINISH writes that came while an earlier one was still on its way; each gets its own event (not in a state)
 std::uint64_t g_primitives = 0;
+// Publish only once per present. The emulation thread must not read the
+// renderer's live triangle counter while batches are being decoded.
+std::atomic<std::uint64_t> g_posted_shapes{0};
 constexpr std::uint64_t kFinishDelay = 1000; // EE cycles from the FINISH write to CSR.FINISH
 
 #ifdef PS2_GPU
@@ -2834,6 +2837,7 @@ Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_prese
         case queue::kPresent: {
             DisplayRegs regs;
             std::memcpy(&regs, payload, sizeof regs);
+            g_posted_shapes.store(g_primitives, std::memory_order_relaxed);
             g_present_frame = h.arg0;
             on_present(regs);
             presented = true;
@@ -2932,7 +2936,11 @@ Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_prese
     return Rendered::idle;
 }
 
-std::uint64_t primitives_drawn() { return g_primitives; }  // another renderer counts its own (PS2_GS_STATS)
+std::uint64_t primitives_drawn() {
+    if (queue::active() && queue::role() != queue::Role::Render)
+        return g_posted_shapes.load(std::memory_order_relaxed);
+    return g_primitives;
+}  // another renderer counts its own (PS2_GS_STATS)
 
 // Another renderer's picture memory, for the two dumps below (one thread only: the renderer belongs to the drawing thread).
 static void fetch_memory() {

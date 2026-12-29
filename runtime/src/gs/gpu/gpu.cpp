@@ -9224,7 +9224,7 @@ static bool compile_pipelines() {
     whrtex::init();
     if (whrsurf::active) {
         if (!whrtex::enabled || !whrsurf::init()) return false;
-        std::fprintf(stderr,"[whr-114] native surface renderer enabled, no GS RAM buffer\n");
+        std::fprintf(stderr,"[whr-115] native surface renderer enabled, no GS RAM buffer\n");
     }
 #endif
     return true;
@@ -11661,7 +11661,7 @@ bool present(const DisplaySource &src) {
         std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(),
         whr::fence_us.load(std::memory_order_relaxed), whr_adapt, g_overlay.on);
     if (whr_rate.report)
-        std::fprintf(stderr, "[whr-114] %.1f ticks/s, %.1f presents/s, fence %.2f ms/tick, cadence %u, held %u total\n",
+        std::fprintf(stderr, "[whr-115] %.1f ticks/s, %.1f presents/s, fence %.2f ms/tick, cadence %u, held %u total\n",
                      whr_rate.rate, whr_rate.drawn_rate, whr_rate.wait, whr_rate.period, whr_rate.bypass);
 #endif
     static const std::string skip_asked = os::env("PS2_PRESENT_SKIP");
@@ -11776,7 +11776,7 @@ bool present(const DisplaySource &src) {
     if (whr_presented == 120 || whr_presented % 1800 == 0) {
         whrtex::report();
         whrsurf::report();
-        std::fprintf(stderr, "[whr-114] GPU direct %llu/%llu, TMU %llu/%llu runs, raw %llu\n", whr_direct_frames, whr_presented, whr_tmu_hits, whr_runs, whr_raw_hits);
+        std::fprintf(stderr, "[whr-115] GPU direct %llu/%llu, TMU %llu/%llu runs, raw %llu\n", whr_direct_frames, whr_presented, whr_tmu_hits, whr_runs, whr_raw_hits);
     }
 #endif
     if (g_same.valid) g_same.work = picture_work();

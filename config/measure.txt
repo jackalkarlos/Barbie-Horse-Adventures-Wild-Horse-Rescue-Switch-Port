@@ -5,6 +5,8 @@ WHR.ps2
 --widescreen
 WHR_FILL=1
 WHR_60FPS=0
+WHR_GAME_RATE=1
+WHR_SPEED_LOG=sdmc:/switch/whr-native/hiz-115.txt
 WHR_FORMAT_NEW_CARD=1
 PS2_CPU_MHZ=1785
 PS2_GPU_MHZ=921.6
@@ -40,7 +42,7 @@ WHR_TMU=1
 WHR_DIRECT=1
 WHR_SKIP_SWIZZLE=1
 PS2_VU_RECORD=sdmc:/switch/whr-native/vu1
-PS2_FRAME_LOG=sdmc:/switch/whr-native/kareler-114.txt
+PS2_FRAME_LOG=sdmc:/switch/whr-native/kareler-115.txt
 PS2_PRESENT_LOG=1
 PS2_IOP_LOAD=1
 PS2_PARTS=1

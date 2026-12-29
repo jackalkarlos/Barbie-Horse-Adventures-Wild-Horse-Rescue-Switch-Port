@@ -1,4 +1,5 @@
 #include "ps2/part.hpp"
+#include "ps2/whr_rate.hpp"
 #include "window.hpp"
 #include "thread.hpp"
 #include "switch_clock.hpp"
@@ -266,7 +267,7 @@ bool attach_gpu() {
     const auto pref = ps2::os::env("WHR_OUTPUT_HEIGHT");
     target.height = pref == "540" ? 540u : pref == "468" ? 468u : pref == "360" ? 360u : 720u;
     target.width = (target.height / 9u) * 16u;
-    std::fprintf(stderr, "[whr-114] direct %ux%u, fps60=%s, keep=%s, keep16=%s, spu_core=%s, submit_once=%s, look=%s, slots=%s, upload_sq=%s, partial=%s, clocks=%s/%s/%s\n",
+    std::fprintf(stderr, "[whr-115] direct %ux%u, fps60=%s, keep=%s, keep16=%s, spu_core=%s, submit_once=%s, look=%s, slots=%s, upload_sq=%s, partial=%s, clocks=%s/%s/%s\n",
         target.width, target.height,
         ps2::os::env("WHR_60FPS") == "1" ? "on" : "off",
         ps2::os::env("PS2_HW_DECODE_KEEP").c_str(),
@@ -2196,7 +2197,14 @@ void pace() {
         const auto period = static_cast<std::uint64_t>(frequency / (ps2::g_options.pal ? 50.0 : 60000.0 / 1001.0) * (1.0 + steer));
         const std::uint64_t now = SDL_GetPerformanceCounter();
         // more than two frames behind (a load, a hold): start counting again from now rather than rushing to catch up
-        if (g_last && now < g_last + 2 * period) {
+        if (whr_rate::enabled()) {
+            g_last = whr_rate::deadline(g_last, now, period);
+            if (g_last > now) {
+                wait_until(g_last);
+                whr_rate::slept_us += static_cast<std::uint64_t>(
+                    double(SDL_GetPerformanceCounter() - now) * 1000000.0 / frequency);
+            }
+        } else if (g_last && now < g_last + 2 * period) {
             g_last += period;
             wait_until(g_last);
         } else {
@@ -2230,7 +2238,13 @@ void pace() {
     const std::uint64_t frequency = SDL_GetPerformanceFrequency();
     const std::uint64_t period = ps2::g_options.pal ? frequency / 50 : frequency * 1001 / 60000;  // NTSC fields are 59.94 a second (system.cpp, frame_cycles)
     const std::uint64_t now = SDL_GetPerformanceCounter();
-    if (g_last && now - g_last < period) {
+    if (whr_rate::enabled()) {
+        g_last = whr_rate::deadline(g_last, now, period);
+        if (g_last > now) {
+            wait_until(g_last);
+            whr_rate::slept_us += (SDL_GetPerformanceCounter() - now) * 1000000u / frequency;
+        }
+    } else if (g_last && now - g_last < period) {
         SDL_Delay(static_cast<Uint32>((period - (now - g_last)) * 1000 / frequency));
         g_last += period;
     } else {
